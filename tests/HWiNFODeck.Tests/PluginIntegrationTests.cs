@@ -193,6 +193,40 @@ public sealed class VariableProviderTests
 	}
 
 	[Test]
+	public async Task Intel_cpu_aliases_match_package_temperature_power_and_vr_vcc_voltage()
+	{
+		var logger = new LoggerConfiguration().CreateLogger();
+		var service = new HWiNFOSharedMemoryService(logger);
+		service.ReplaceReadings(
+		[
+			Reading("CPU [#0]: Intel Core i9-9900K", "CPU Package (DTS)", "°C", 78, 20, 1),
+			Reading("CPU [#0]: Intel Core i9-9900K", "Package Power", "W", 95, 20, 2),
+			Reading("CPU Enhanced", "VR VCC", "V", 1.18, 21, 3),
+			Reading("CPU Enhanced", "VR VCC Temperature (SVID)", "°C", 64, 21, 4)
+		]);
+		var provider = new HWiNFOVariableProvider(service, logger);
+
+		var temperature = await provider.ReadAsync("hwinfo_cpu_temperature", CancellationToken.None);
+		var packageTemperature = await provider.ReadAsync("hwinfo_cpu_package_temperature", CancellationToken.None);
+		var power = await provider.ReadAsync("hwinfo_cpu_power", CancellationToken.None);
+		var voltage = await provider.ReadAsync("hwinfo_cpu_voltage", CancellationToken.None);
+		var sensors = await provider.DiscoverAsync(
+			new VariableCatalogQuery { PageSize = 10, Search = "VR VCC Temperature" },
+			CancellationToken.None);
+		var vrVccTemperature = await provider.ReadAsync("sensor_21_4", CancellationToken.None);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(temperature.Value, Is.EqualTo(78));
+			Assert.That(packageTemperature.Value, Is.EqualTo(78));
+			Assert.That(power.Value, Is.EqualTo(95));
+			Assert.That(voltage.Value, Is.EqualTo(1.18));
+			Assert.That(sensors.Items.Select(item => item.Id), Is.EqualTo(["sensor_21_4"]));
+			Assert.That(vrVccTemperature.Value, Is.EqualTo(64));
+		});
+	}
+
+	[Test]
 	public void The_sensor_catalog_changes_only_when_reading_identity_or_metadata_changes()
 	{
 		var service = new HWiNFOSharedMemoryService(new LoggerConfiguration().CreateLogger());
@@ -232,7 +266,7 @@ public sealed class VariableProviderTests
 
 		Assert.That(reading.Value is null, Is.False);
 		Assert.That(reading.Value, Is.EqualTo(MacroDeckHostInfo.SdkVersion));
-		Assert.That(reading.Value!.ToString(), Does.StartWith("3.0.0"));
+		Assert.That(reading.Value!.ToString(), Does.StartWith("3.1.2"));
 	}
 }
 

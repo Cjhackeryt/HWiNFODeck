@@ -76,6 +76,7 @@ connect.lock
 *.zip
 *.tar.gz
 *.rar
+*.macroDeckPlugin
 
 # Maven
 pom.xml.tag

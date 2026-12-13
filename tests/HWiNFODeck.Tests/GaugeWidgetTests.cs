@@ -17,7 +17,11 @@ namespace HWiNFODeck.Tests;
 public sealed class GaugeWidgetTests
 {
 	private static readonly WidgetAppearanceProperty[] DeclaredAppearance =
-		[WidgetAppearanceProperty.BackgroundColor, WidgetAppearanceProperty.AccentColor];
+		[
+			WidgetAppearanceProperty.BackgroundColor,
+			WidgetAppearanceProperty.AccentColor,
+			WidgetAppearanceProperty.LabelColor
+		];
 
 	private static readonly string[] ExpectedTreeKeys =
 		["gauge", "arc", "labels", "value", "unit", "max"];
@@ -27,6 +31,7 @@ public sealed class GaugeWidgetTests
 
 	private static readonly string[] ExpectedLabelLinesWithoutUnit =
 		["gauge.labels.value", "gauge.labels.max"];
+	private static readonly string[] AppearanceColorKeys = ["backgroundColor", "accentColor", "labelColor"];
 
 	[Test]
 	public void The_widget_type_id_is_qualified_by_the_plugin()
@@ -50,6 +55,7 @@ public sealed class GaugeWidgetTests
 	[TestCase("border")]
 	[TestCase("backgroundColor")]
 	[TestCase("accentColor")]
+	[TestCase("labelColor")]
 	public void The_schema_allows_every_appearance_key_the_descriptor_declares(string key)
 	{
 		using var schema = JsonDocument.Parse(GaugeWidget.DataSchema);
@@ -111,6 +117,33 @@ public sealed class GaugeWidgetTests
 	}
 
 	[Test]
+	public void The_label_color_is_applied_to_every_line()
+	{
+		var labels = BuildLabelNode("Mbps", "#ff0000");
+
+		Assert.That(
+			labels.Children.Select(child => child.Properties["color"].GetString()),
+			Is.All.EqualTo("#ff0000"));
+	}
+
+	[Test]
+	public void The_appearance_color_fields_allow_color_variables()
+	{
+		var config = new GaugeConfigSession(
+			WidgetTestSupport.ConfigSurface(GaugeWidget.WidgetTypeId),
+			new GaugeData("test-var", 100, ""),
+			default);
+		var colorFields = CollectNodes(config.BuildTree().Root)
+			.Where(node => AppearanceColorKeys.Contains(node.Id, StringComparer.Ordinal))
+			.ToArray();
+
+		Assert.That(colorFields, Has.Length.EqualTo(AppearanceColorKeys.Length));
+		Assert.That(
+			colorFields.Select(node => node.Properties[UiConfigProperties.AllowVariables].GetBoolean()),
+			Is.All.True);
+	}
+
+	[Test]
 	public void An_unset_unit_leaves_the_unit_line_out()
 	{
 		var labels = BuildLabelNode("");
@@ -118,7 +151,7 @@ public sealed class GaugeWidgetTests
 		Assert.That(labels.Children.Select(child => child.Id), Is.EqualTo(ExpectedLabelLinesWithoutUnit));
 	}
 
-	private static UiNode BuildLabelNode(string unit) =>
+	private static UiNode BuildLabelNode(string unit, string? labelColor = null) =>
 		UiViewBuilder.Build(
 				WidgetTestSupport.WidgetSurface(),
 				GaugeWidget.BuildTree(
@@ -126,8 +159,16 @@ public sealed class GaugeWidgetTests
 					new UiState<double>(42),
 					new UiState<bool>(true),
 					new GaugeData("test-var", 100, unit),
-					UiWidgetAppearance.Read(default)))
+					new UiWidgetAppearanceValues { LabelColor = labelColor }))
 			.Root.Children.Single(child => child.Id == "gauge.labels");
+
+	private static IEnumerable<UiNode> CollectNodes(UiNode node)
+	{
+		yield return node;
+		foreach (var child in node.Children)
+			foreach (var descendant in CollectNodes(child))
+				yield return descendant;
+	}
 
 	[Test]
 	public void The_arc_falls_back_to_a_range_bar_at_the_same_level()

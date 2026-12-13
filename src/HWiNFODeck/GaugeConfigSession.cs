@@ -47,7 +47,12 @@ internal sealed class GaugeConfigSession : IUiSession
                         Label = UiText.FromLocalized(() => Strings.Widgets.Gauge.Config.Unit.Label()),
                         Binding = Bind.To(unit)
                     },
-                    UiWidgetAppearance.Section(storedData, UiWidgetAppearanceFields.BackgroundColor | UiWidgetAppearanceFields.AccentColor)
+                    UiWidgetAppearance.Section(
+                        storedData,
+                        UiWidgetAppearanceFields.BackgroundColor |
+                        UiWidgetAppearanceFields.AccentColor |
+                        UiWidgetAppearanceFields.LabelColor |
+                        UiWidgetAppearanceFields.ColorVariables)
                 ]
             }
         });

@@ -20,5 +20,5 @@ jobs:
     with:
       version: ${{ github.event.release.tag_name }}
       source: src/HWiNFODeck
-      cli-version: 3.0.0
+      cli-version: 3.1.2
       changelog: ${{ github.event.release.body }}
