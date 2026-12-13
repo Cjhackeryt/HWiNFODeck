@@ -17,7 +17,7 @@ hardware-monitoring library.
 ## Development
 
 The project uses the current Macro Deck 3 plugin template, Macro Deck SDK
-`3.0.0`, and .NET `10.0`. Build and test with:
+`3.1.2`, and .NET `10.0`. Build and test with:
 
 ```powershell
 dotnet build .\src\HWiNFODeck\HWiNFODeck.csproj
@@ -30,7 +30,7 @@ Create the unsigned development package with the installed Macro Deck tooling:
 macrodeck-plugin build --source .\src\HWiNFODeck --output .\artifacts
 ```
 
-The current package version is `1.0.5`. Each release must increment the version
+The current package version is `26.12.13`. Each release must increment the version
 in `src/HWiNFODeck/manifest.json`, which is the plugin's single source of truth
 for the version.
 
@@ -54,11 +54,15 @@ not fall back to an integrated GPU. For additional GPUs, select their readings
 individually from the sensor catalog.
 Optional aliases resolve only when a matching HWiNFO reading exists; no zero or
 synthetic values are generated.
+CPU temperature aliases include Intel CPU Package DTS and Enhanced readings.
+Package power and core-voltage aliases match CPU-scoped HWiNFO readings by their
+names and units. Any other reading, including motherboard-specific VR VCC
+temperature, can be selected from the generic sensor catalog.
 
 Additional variables:
 
 - `macrodeck_sdk_version` (text): the Macro Deck SDK version the plugin was built
-  against, read from the SDK assembly at runtime (`3.0.0` today).
+  against, read from the SDK assembly at runtime (`3.1.2` today).
 - `macrodeck_version` (text): the Macro Deck 3 version detected from the host
   process that launched the plugin. Populated when the plugin runs under the
   Macro Deck supervisor; unavailable in a plain development run.
@@ -107,7 +111,9 @@ range bar on a reader that does not know that component.
 It also supports the standard appearance the widget actually uses: **Set
 Background Color** and **Set Accent Color** both work, and the accent colour
 becomes the filled arc. Macro Deck draws the tile's border as it does for any
-widget.
+widget. **Set Label Color** applies to the value, unit, and maximum. The
+appearance color fields accept Color variables, which Macro Deck resolves for
+the widget.
 
 Add it from the widget picker, then open its configuration:
 

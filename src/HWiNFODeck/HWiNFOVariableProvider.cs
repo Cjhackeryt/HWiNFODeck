@@ -159,8 +159,12 @@ public sealed class HWiNFOVariableProvider : IVariableProvider
             "hwinfo_cpu_package_temperature" => FindCpuPackageTemperature(),
             "hwinfo_cpu_clock" => FindReading("CPU Clock", "Core Clock"),
             "hwinfo_cpu_effective_clock" => FindReading("Effective Clock"),
-            "hwinfo_cpu_power" => FindReading("CPU Package Power", "CPU Power"),
-            "hwinfo_cpu_voltage" => FindReading("CPU Core Voltage", "Vcore"),
+            "hwinfo_cpu_power" => FindCpuReading(
+                SensorAliases.IsPowerUnit,
+                "CPU Package Power", "CPU Power", "Package Power"),
+            "hwinfo_cpu_voltage" => FindCpuReading(
+                SensorAliases.IsVoltageUnit,
+                "CPU Core Voltage", "Core Voltage", "CPU Vcore", "Vcore", "VR VCC", "IA Voltage", "Core VID"),
             "hwinfo_cpu_fan_rpm" => FindReading("CPU Fan", "CPU"),
             "hwinfo_gpu_usage" => FindGpuReading(SensorAliases.GpuUsageLabels, SensorAliases.IsPercentUnit),
             "hwinfo_gpu_temperature" => FindGpuReading(
@@ -236,26 +240,51 @@ public sealed class HWiNFOVariableProvider : IVariableProvider
 
     private HWiNFOSensor? FindCpuTemperature()
     {
-        return FindCpuTemperatureReading("CPU (Tctl/Tdie)");
+        return FindCpuTemperatureReading(
+            "CPU (Tctl/Tdie)",
+            "CPU Package (DTS)",
+            "CPU Package (Enhanced)",
+            "CPU Package",
+            "CPU Die (average)",
+            "CPU Die");
     }
 
     private HWiNFOSensor? FindCpuPackageTemperature()
     {
-        return FindCpuTemperatureReading("CPU (Tctl/Tdie)", "CPU Die (average)");
+        return FindCpuTemperatureReading(
+            "CPU Package (DTS)",
+            "CPU Package (Enhanced)",
+            "CPU Package",
+            "CPU (Tctl/Tdie)",
+            "CPU Die (average)",
+            "CPU Die");
     }
 
     private HWiNFOSensor? FindCpuTemperatureReading(params string[] readingNames)
     {
-        var reading = _service.Readings.FirstOrDefault(x =>
-            x.SensorName.Contains("CPU", StringComparison.OrdinalIgnoreCase) &&
-            readingNames.Any(name => x.ReadingName.Equals(name, StringComparison.OrdinalIgnoreCase)) &&
-            x.Unit.Contains('C', StringComparison.OrdinalIgnoreCase));
-
+        var reading = FindCpuReading(SensorAliases.IsTemperatureUnit, readingNames);
         _logger.Debug(
             "[Variables] CPU temperature lookup ({ReadingNames}): {Result}",
             string.Join(", ", readingNames),
             reading is null ? "unavailable" : $"{reading.Value} {reading.Unit}");
         return reading;
+    }
+
+    private HWiNFOSensor? FindCpuReading(Func<string, bool> unitMatches, params string[] readingNames)
+    {
+        var readings = _service.Readings;
+        foreach (var readingName in readingNames)
+        {
+            var reading = readings.FirstOrDefault(x =>
+                x.SensorName.Contains("CPU", StringComparison.OrdinalIgnoreCase) &&
+                unitMatches(x.Unit) &&
+                (x.ReadingName.Equals(readingName, StringComparison.OrdinalIgnoreCase) ||
+                 x.ReadingName.StartsWith(readingName + " ", StringComparison.OrdinalIgnoreCase)));
+            if (reading is not null)
+                return reading;
+        }
+
+        return null;
     }
 
     private HWiNFOSensor? FindGpuReading(string[] labels, Func<string, bool>? unitOk = null)

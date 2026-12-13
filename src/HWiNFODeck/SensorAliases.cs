@@ -162,6 +162,14 @@ internal static class SensorAliases
 
     public static bool IsRpmUnit(string unit) => unit.Trim().Equals("RPM", StringComparison.OrdinalIgnoreCase);
 
+    public static bool IsPowerUnit(string unit) =>
+        unit.Trim().Equals("W", StringComparison.OrdinalIgnoreCase) ||
+        unit.Trim().Equals("mW", StringComparison.OrdinalIgnoreCase);
+
+    public static bool IsVoltageUnit(string unit) =>
+        unit.Trim().Equals("V", StringComparison.OrdinalIgnoreCase) ||
+        unit.Trim().Equals("mV", StringComparison.OrdinalIgnoreCase);
+
     private static HWiNFOSensor? FindNetworkReading(
         IReadOnlyList<HWiNFOSensor> readings,
         string[] phrases,

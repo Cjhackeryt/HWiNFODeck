@@ -46,7 +46,8 @@ internal static class GaugeWidget
         AppearanceProperties =
         [
             WidgetAppearanceProperty.BackgroundColor,
-            WidgetAppearanceProperty.AccentColor
+            WidgetAppearanceProperty.AccentColor,
+            WidgetAppearanceProperty.LabelColor
         ]
     };
 
@@ -80,7 +81,7 @@ internal static class GaugeWidget
                         EndColor = UiValue.Of(levelColor)
                     }
                 },
-                BuildLabels(display, hasValue, data)
+                BuildLabels(display, hasValue, data, appearance.LabelColor)
             ]
         };
 
@@ -99,8 +100,13 @@ internal static class GaugeWidget
     /// The value, its unit and the maximum, stacked on three centred lines. A layer hands every
     /// child the whole box and offers no alignment of its own, so the centring is this stack's job.
     /// </summary>
-    private static UiStack BuildLabels(UiState<double> display, UiState<bool> hasValue, GaugeData data)
+    private static UiStack BuildLabels(
+        UiState<double> display,
+        UiState<bool> hasValue,
+        GaugeData data,
+        string? labelColor)
     {
+        var color = labelColor is null ? UiValue.None<string>() : UiValue.Of(labelColor);
         var children = new List<UiElement>
         {
             new UiTextRun
@@ -110,6 +116,7 @@ internal static class GaugeWidget
                 Size = UiSize.FromBasis(ValueSize),
                 Weight = UiValue.Of(UiComponentTextWeights.Bold),
                 Role = UiValue.Of(UiComponentTextRoles.Primary),
+                Color = color,
                 Align = UiValue.Of(UiComponentAlignments.Center)
             }
         };
@@ -122,6 +129,7 @@ internal static class GaugeWidget
                 Text = UiText.Of(data.Unit),
                 Size = UiSize.FromBasis(UnitSize),
                 Role = UiValue.Of(UiComponentTextRoles.Muted),
+                Color = color,
                 Align = UiValue.Of(UiComponentAlignments.Center)
             });
 
@@ -131,6 +139,7 @@ internal static class GaugeWidget
             Text = UiText.Of(GaugeScale.FormatMax(data.Max)),
             Size = UiSize.FromBasis(MaxSize),
             Role = UiValue.Of(UiComponentTextRoles.Muted),
+            Color = color,
             Align = UiValue.Of(UiComponentAlignments.Center)
         });
 
